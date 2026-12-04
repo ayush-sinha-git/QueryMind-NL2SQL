@@ -1,0 +1,1504 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7fb">
+    <title>QueryMind | Query Gateway Demo</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #172033;
+        background: #f5f7fb;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --muted: #748097;
+        --line: #e7eaf1;
+        --accent: #5746d8;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        background:
+          radial-gradient(ellipse at 78% 0%, rgba(218, 223, 255, .55), transparent 34rem),
+          #f5f7fb;
+      }
+
+      button, textarea { font: inherit; }
+
+      .app-shell {
+        width: min(100% - 40px, 1040px);
+        min-height: 100vh;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+      }
+
+      header {
+        height: 76px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid rgba(221, 226, 236, .8);
+      }
+
+      .brand { display: flex; align-items: center; gap: 11px; }
+
+      .brand-mark {
+        width: 35px;
+        height: 35px;
+        display: grid;
+        place-items: center;
+        border-radius: 11px;
+        color: white;
+        background: linear-gradient(145deg, #7666f0, #4a3ac4);
+        box-shadow: 0 5px 12px rgba(87, 70, 216, .22);
+        font-size: 19px;
+        font-weight: 750;
+      }
+
+      .brand-name { font-size: 16px; font-weight: 700; letter-spacing: -.3px; }
+      .brand-caption { margin-top: 2px; color: var(--muted); font-size: 11px; }
+
+      .status {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 11px;
+        border: 1px solid #e4e9ef;
+        border-radius: 99px;
+        color: #58647a;
+        background: rgba(255,255,255,.7);
+        font-size: 12px;
+      }
+
+      .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #32b77a; }
+
+      main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        width: min(100%, 760px);
+        margin: 0 auto;
+        padding: 52px 0 20px;
+      }
+
+      .intro { margin: 0 0 29px 4px; }
+
+      .eyebrow {
+        color: var(--accent);
+        font-size: 11px;
+        font-weight: 750;
+        letter-spacing: 1.15px;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        margin: 9px 0 7px;
+        font-size: clamp(26px, 4vw, 36px);
+        letter-spacing: -1.35px;
+        line-height: 1.15;
+      }
+
+      .intro p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+
+      .conversation {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 18px;
+        min-height: 225px;
+        padding: 0 4px 18px;
+      }
+
+      .message-row { display: flex; align-items: flex-start; gap: 10px; }
+      .message-row.user { justify-content: flex-end; }
+
+      .avatar {
+        flex: 0 0 28px;
+        width: 28px;
+        height: 28px;
+        display: grid;
+        place-items: center;
+        border-radius: 9px;
+        color: #fff;
+        background: #6656df;
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .message-content { max-width: min(83%, 590px); }
+
+      .message-row.user .message-content {
+        padding: 11px 14px;
+        border: 1px solid #e9e7fb;
+        border-radius: 15px 4px 15px 15px;
+        background: #efedff;
+        color: #30286d;
+        font-size: 14px;
+        line-height: 1.55;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+
+      .assistant-bubble {
+        padding: 11px 14px;
+        border: 1px solid var(--line);
+        border-radius: 4px 15px 15px 15px;
+        background: #fff;
+        box-shadow: 0 3px 12px rgba(33, 45, 70, .025);
+        font-size: 14px;
+        line-height: 1.6;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+
+      .route-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin: 0 0 8px 1px;
+        color: var(--muted);
+        font-size: 10px;
+        font-weight: 750;
+        letter-spacing: .8px;
+        text-transform: uppercase;
+      }
+
+      .route-label::before { width: 6px; height: 6px; border-radius: 50%; background: #8c96a8; content: ""; }
+      .route-label[data-route="chat"]::before { background: #389f79; }
+      .route-label[data-route="clarification"]::before { background: #e0a12d; }
+      .route-label[data-route="refusal"]::before { background: #d9534f; }
+      .route-label[data-route="no_matching_tables"]::before, .route-label[data-route="query_failed"]::before { background: #e0a12d; }
+      .route-label[data-route="query"]::before { background: #6656df; }
+
+      .query-result {
+        padding: 12px 14px;
+        border: 1px solid #e6e2ff;
+        border-radius: 11px;
+        background: #f8f7ff;
+        color: #342b78;
+        font-size: 14px;
+        line-height: 1.6;
+        overflow-wrap: anywhere;
+      }
+
+
+      .answer-card { display: grid; gap: 10px; width: min(100%, 640px); }
+      .answer-text {
+        padding: 12px 14px;
+        border: 1px solid #dfe6f3;
+        border-radius: 11px;
+        background: #fff;
+        font-size: 14px;
+        line-height: 1.6;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .answer-heading { color: #4a3ac4; font-size: 12px; font-weight: 650; line-height: 1.4; }
+      .answer-error { color: #9a5c14; font-size: 12px; }
+      .chart-card {
+        padding: 10px 12px 6px;
+        border: 1px solid #dfe6f3;
+        border-radius: 11px;
+        background: #fff;
+      }
+      .chart-card svg { display: block; width: 100%; height: auto; }
+      .chart-card text { fill: #748097; font-size: 10px; }
+      .chart-legend { display: flex; flex-wrap: wrap; gap: 12px; padding: 2px 4px 6px; font-size: 11px; color: var(--muted); }
+      .chart-legend i { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 2px; }
+      .answer-details { border: 1px solid var(--line); border-radius: 10px; background: #fbfcfe; font-size: 12px; }
+      .answer-details summary { padding: 8px 12px; cursor: pointer; color: var(--muted); font-weight: 650; }
+      .answer-details pre, .answer-details .table-wrap { margin: 0; padding: 0 12px 12px; overflow-x: auto; }
+      .answer-details pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
+      .answer-details table { border-collapse: collapse; width: 100%; font-size: 12px; }
+      .answer-details th, .answer-details td { padding: 4px 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+
+      .thinking {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 20px;
+      }
+
+      .thinking span {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #8f86db;
+        animation: pulse 1s infinite ease-in-out;
+      }
+
+      .thinking span:nth-child(2) { animation-delay: .15s; }
+      .thinking span:nth-child(3) { animation-delay: .3s; }
+      @keyframes pulse { 0%, 60%, 100% { transform: translateY(0); opacity: .45; } 30% { transform: translateY(-4px); opacity: 1; } }
+
+      .suggestions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 4px 12px; }
+
+      .suggestion {
+        padding: 8px 11px;
+        border: 1px solid #e2e6ef;
+        border-radius: 99px;
+        color: #59647a;
+        background: rgba(255,255,255,.78);
+        cursor: pointer;
+        font-size: 12px;
+        transition: border-color .15s, color .15s, background .15s;
+      }
+
+      .suggestion:hover { border-color: #bcb4f5; color: #4a3ac4; background: #fff; }
+
+      .schema-panel {
+        margin: 0 0 14px;
+        border: 1px solid #e3e7ef;
+        border-radius: 13px;
+        background: rgba(255,255,255,.72);
+      }
+
+      .schema-panel summary {
+        padding: 13px 15px;
+        color: #515d73;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 650;
+      }
+
+      .schema-panel summary::marker { color: #6656df; }
+      .schema-tools { padding: 0 14px 14px; }
+      .schema-description { margin: 0 0 10px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+      .schema-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+      .schema-question {
+        flex: 1 1 240px;
+        min-width: 0;
+        padding: 9px 11px;
+        border: 1px solid #e1e5ed;
+        border-radius: 9px;
+        outline: 0;
+        color: #273148;
+        background: #fff;
+        font: inherit;
+        font-size: 12px;
+      }
+      .schema-question:focus { border-color: #bdb5f3; }
+      .schema-action-button {
+        padding: 9px 12px;
+        border: 1px solid #e1e5ed;
+        border-radius: 9px;
+        color: #5547c2;
+        background: #f7f6ff;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .schema-action-button:hover:not(:disabled) { border-color: #bcb4f5; background: #efedff; }
+      .schema-action-button:disabled { cursor: wait; opacity: .6; }
+      .schema-output {
+        max-height: 310px;
+        margin: 0;
+        padding: 12px;
+        overflow: auto;
+        border: 1px solid #edf0f5;
+        border-radius: 9px;
+        color: #354158;
+        background: #fbfcfe;
+        font: 11px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+
+      .upload-mode { display: grid; gap: 6px; margin: 0 0 10px; font-size: 12px; color: #354158; }
+      .upload-mode label { display: flex; align-items: center; gap: 7px; cursor: pointer; }
+      .upload-mode .tenant-input { margin-left: 22px; width: calc(100% - 22px); }
+      .upload-mode .tenant-input[hidden] { display: none; }
+      .upload-status { margin: 0 0 10px; color: var(--muted); font-size: 12px; min-height: 16px; }
+      .upload-status[data-error="true"] { color: #b3402f; }
+      .tenant-card {
+        margin-top: 4px;
+        padding: 12px;
+        border: 1px solid #d9f0e6;
+        border-radius: 10px;
+        background: #f3fbf7;
+      }
+      .tenant-card[hidden] { display: none; }
+      .tenant-label { margin: 0 0 4px; color: #2f7d5f; font-size: 10px; font-weight: 750; letter-spacing: .8px; text-transform: uppercase; }
+      .tenant-value-row { display: flex; align-items: center; gap: 8px; }
+      .tenant-value { flex: 1; min-width: 0; font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; color: #1f3d33; overflow-wrap: anywhere; user-select: all; }
+      .tenant-meta { margin: 6px 0 0; color: #4d6b5f; font-size: 12px; }
+      .tenant-row { display: flex; align-items: center; gap: 8px; padding: 0 4px 8px; }
+      .tenant-row label { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; white-space: nowrap; }
+      .tenant-input {
+        flex: 1;
+        min-width: 0;
+        padding: 6px 9px;
+        border: 1px solid #e1e5ed;
+        border-radius: 8px;
+        outline: 0;
+        color: #273148;
+        background: #fbfcfe;
+        font: 12px ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .tenant-input:focus { border-color: #bdb5f3; }
+
+      .composer {
+        padding: 11px;
+        border: 1px solid #e0e4ed;
+        border-radius: 17px;
+        background: #fff;
+        box-shadow: 0 8px 28px rgba(33, 45, 70, .07);
+      }
+
+      .composer:focus-within { border-color: #bdb5f3; box-shadow: 0 0 0 3px rgba(102, 86, 223, .09), 0 8px 28px rgba(33, 45, 70, .07); }
+
+      .composer textarea {
+        display: block;
+        width: 100%;
+        min-height: 48px;
+        max-height: 140px;
+        padding: 7px 8px;
+        resize: vertical;
+        border: 0;
+        outline: 0;
+        color: #202a3c;
+        background: transparent;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      .composer textarea::placeholder { color: #9aa3b3; }
+      .composer-footer { display: flex; align-items: center; justify-content: space-between; padding: 5px 3px 0 8px; }
+      .hint { color: #9aa3b3; font-size: 11px; }
+
+      .actions { display: flex; align-items: center; gap: 8px; }
+
+      .clear-button {
+        padding: 9px 11px;
+        border: 0;
+        border-radius: 9px;
+        color: #7b8597;
+        background: transparent;
+        cursor: pointer;
+        font-size: 12px;
+      }
+
+      .clear-button:hover { color: #4c566a; background: #f3f4f8; }
+      .clear-button:disabled { cursor: wait; opacity: .5; }
+
+      .send-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        min-width: 91px;
+        padding: 10px 14px;
+        border: 0;
+        border-radius: 10px;
+        color: white;
+        background: #5b4bd6;
+        box-shadow: 0 3px 8px rgba(87, 70, 216, .2);
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 650;
+        transition: background .15s, transform .15s;
+      }
+
+      .send-button:hover:not(:disabled) { background: #4939c3; transform: translateY(-1px); }
+      .send-button:disabled { cursor: wait; opacity: .65; }
+
+      footer {
+        padding: 15px 0 20px;
+        color: #929bad;
+        text-align: center;
+        font-size: 11px;
+      }
+
+      @media (max-width: 600px) {
+        .app-shell { width: min(100% - 24px, 760px); }
+        header { height: 65px; }
+        main { padding-top: 37px; }
+        .status { padding: 7px 9px; font-size: 11px; }
+        .message-content { max-width: 88%; }
+        .hint { max-width: 130px; line-height: 1.4; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+      }
+
+      /* ---- layout: sidebar + chat ---- */
+      .app-shell { width: min(100% - 40px, 1180px); }
+      .layout { flex: 1; display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 30px; }
+      .sidebar { padding: 22px 0; display: flex; flex-direction: column; gap: 16px; }
+      .side-card { padding: 12px; border: 1px solid var(--line); border-radius: 13px; background: rgba(255,255,255,.75); }
+      .side-title { margin: 0 0 8px; color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: .9px; text-transform: uppercase; }
+      .side-text { margin: 0; font-size: 12px; line-height: 1.5; color: #354158; overflow-wrap: anywhere; }
+      .side-row { display: flex; gap: 6px; margin-top: 9px; flex-wrap: wrap; }
+      .mini-button { padding: 6px 10px; border: 1px solid #e1e5ed; border-radius: 8px; color: #5547c2; background: #f7f6ff; cursor: pointer; font-size: 11px; font-weight: 600; }
+      .mini-button:hover:not(:disabled) { border-color: #bcb4f5; background: #efedff; }
+      .mini-button:disabled { opacity: .55; cursor: default; }
+      .mini-button.danger { color: #b3402f; background: #fff6f4; }
+      .chat-list { display: flex; flex-direction: column; gap: 4px; max-height: 360px; overflow-y: auto; }
+      .chat-item { display: flex; align-items: center; gap: 4px; padding: 7px 8px; border-radius: 8px; cursor: pointer; font-size: 12px; color: #354158; }
+      .chat-item:hover { background: #f1f2fa; }
+      .chat-item[aria-current="true"] { background: #efedff; color: #30286d; font-weight: 650; }
+      .chat-item span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .chat-item button { border: 0; background: transparent; color: #9aa3b3; cursor: pointer; font-size: 13px; padding: 0 3px; }
+      .chat-item button:hover { color: #b3402f; }
+      .sidebar-toggle { display: none; }
+      .suggestions[hidden] { display: none; }
+      .connector-chip { padding: 7px 10px; border: 1px solid #e4e9ef; border-radius: 99px; color: #58647a; background: rgba(255,255,255,.7); font-size: 12px; cursor: pointer; }
+      .header-actions { display: flex; align-items: center; gap: 8px; }
+      main { padding-top: 30px; }
+
+      /* ---- overview ---- */
+      .overview { margin: 0 4px 16px; padding: 14px 16px; border: 1px solid #d9f0e6; border-radius: 13px; background: #f3fbf7; font-size: 13px; color: #1f3d33; }
+      .overview[hidden] { display: none; }
+      .overview h2 { margin: 0 0 4px; font-size: 14px; }
+      .overview p { margin: 3px 0; line-height: 1.5; }
+      .overview .warn { color: #8a5a10; }
+      .stat-row { display: flex; flex-wrap: wrap; gap: 14px; margin: 6px 0; }
+      .stat b { display: block; font-size: 18px; letter-spacing: -.5px; }
+      .stat span { color: #4d6b5f; font-size: 11px; }
+
+      /* ---- answer extras ---- */
+      .answer-note { color: #7a5b14; font-size: 12px; line-height: 1.5; }
+      .answer-note.info { color: var(--muted); }
+      .kpi-row { display: flex; flex-wrap: wrap; gap: 10px; }
+      .kpi { flex: 1 1 150px; padding: 14px 16px; border: 1px solid #dfe6f3; border-radius: 11px; background: #fff; }
+      .kpi b { display: block; font-size: 28px; letter-spacing: -1px; color: #30286d; }
+      .kpi span { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+      .chart-caption { padding: 0 4px 8px; color: var(--muted); font-size: 11px; }
+      .method { margin: 0; padding: 10px 14px 10px 28px; border: 1px solid var(--line); border-radius: 10px; background: #fbfcfe; font-size: 12px; line-height: 1.55; color: #354158; }
+      .method-title { margin: 0 0 -4px; color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: .8px; text-transform: uppercase; }
+      .answer-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .data-caption { padding: 0 12px 6px; color: var(--muted); font-size: 11px; }
+      .trace-stage { display: flex; align-items: center; gap: 8px; margin: 4px 12px; font-size: 11px; color: #354158; }
+      .trace-stage i { display: block; height: 6px; border-radius: 3px; background: #8f86db; }
+      .trace-meta { margin: 6px 12px 12px; color: var(--muted); font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
+      .failure-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+      .progress-text { margin-left: 8px; color: var(--muted); font-size: 12px; }
+      .progress-wrap { display: flex; align-items: center; }
+
+      /* ---- manage dialog ---- */
+      dialog { width: min(720px, calc(100% - 24px)); max-height: 86vh; padding: 0; border: 1px solid var(--line); border-radius: 16px; color: #172033; background: #fff; box-shadow: 0 24px 70px rgba(33,45,70,.25); }
+      dialog::backdrop { background: rgba(23,32,51,.35); }
+      .dlg-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+      .dlg-head h2 { margin: 0; font-size: 15px; }
+      .tabs { display: flex; gap: 4px; padding: 8px 14px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+      .tab { padding: 8px 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font-size: 12px; font-weight: 650; cursor: pointer; }
+      .tab[aria-selected="true"] { color: #4a3ac4; border-bottom-color: #5b4bd6; }
+      .tab-body { padding: 16px 18px 20px; overflow-y: auto; max-height: calc(86vh - 120px); }
+      .tab-body[hidden] { display: none; }
+      .field { display: grid; gap: 4px; margin-bottom: 10px; font-size: 12px; color: #354158; }
+      .field input, .field textarea, .field select { width: 100%; padding: 8px 10px; border: 1px solid #e1e5ed; border-radius: 8px; font: inherit; font-size: 12px; color: #273148; background: #fff; }
+      .field textarea { min-height: 60px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .list-item { padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 10px; font-size: 12px; line-height: 1.5; }
+      .list-item code { display: block; margin-top: 4px; padding: 6px 8px; border-radius: 6px; background: #f4f6fb; font-size: 11px; white-space: pre-wrap; overflow-wrap: anywhere; }
+      .list-item .side-row { margin-top: 6px; }
+      .empty { color: var(--muted); font-size: 12px; margin: 4px 0 10px; }
+      progress { width: 100%; height: 8px; margin: 0 0 8px; }
+      progress[hidden] { display: none; }
+      .connector-info { margin: 0 0 10px; padding: 10px 12px; border: 1px dashed #d6d0f6; border-radius: 10px; background: #faf9ff; font-size: 12px; line-height: 1.55; color: #3a3366; }
+      .connector-info[hidden] { display: none; }
+      .disclaimer { color: #8a6d1f; }
+
+      @media (max-width: 860px) {
+        .layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
+        .sidebar { display: none; padding: 12px 0 0; }
+        .sidebar.open { display: flex; }
+        .sidebar-toggle { display: inline-block; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header>
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">Q</div>
+          <div>
+            <div class="brand-name">QueryMind</div>
+            <div class="brand-caption">Ask your data in plain English</div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="mini-button sidebar-toggle" id="sidebar-toggle" type="button">Chats</button>
+          <button class="connector-chip" id="connector-chip" type="button" title="Database connectors">Connector: …</button>
+          <button class="mini-button" id="open-manage" type="button">Manage workspace</button>
+        </div>
+      </header>
+
+      <div class="layout">
+        <aside class="sidebar" id="sidebar" aria-label="Workspace and chats">
+          <div class="side-card">
+            <p class="side-title">Workspace</p>
+            <p class="side-text" id="workspace-summary">No database connected. Upload one to begin.</p>
+            <div class="side-row">
+              <button class="mini-button" id="side-upload" type="button">Upload database</button>
+            </div>
+          </div>
+          <div class="side-card">
+            <p class="side-title">Chats</p>
+            <div class="side-row" style="margin:0 0 8px">
+              <button class="mini-button" id="clear-button" type="button">+ New chat</button>
+              <button class="mini-button" id="share-chat" type="button" disabled title="Copy a link to this chat">Copy link</button>
+            </div>
+            <div class="chat-list" id="chat-list"><p class="empty">Chats are saved per database once you ask something.</p></div>
+          </div>
+        </aside>
+
+      <main>
+        <section class="intro" aria-labelledby="heading">
+          <div class="eyebrow">Natural language to SQL</div>
+          <h1 id="heading">What would you like to know?</h1>
+          <p>Ask a question about your data. QueryMind writes read-only SQL, runs it, and explains the result with a chart.</p>
+        </section>
+
+        <section class="overview" id="overview" hidden aria-label="Database overview"></section>
+
+        <section class="conversation" id="conversation" aria-live="polite" aria-label="Conversation">
+          <div class="message-row assistant">
+            <div class="avatar" aria-hidden="true">Q</div>
+            <div class="message-content">
+              <div class="assistant-bubble">Hi! Upload a database from "Manage workspace", then ask me anything about it.</div>
+            </div>
+          </div>
+        </section>
+
+        <div class="suggestions" id="suggestions" aria-label="Try an example"></div>
+
+        <form class="composer" id="query-form">
+          <div class="tenant-row">
+            <label for="workspace-id">Tenant ID</label>
+            <input class="tenant-input" id="workspace-id" autocomplete="off" spellcheck="false" placeholder="Paste a tenant ID from your upload (changing it starts a new chat)">
+          </div>
+          <textarea id="query-input" rows="2" maxlength="8000" aria-label="Your question" placeholder="Ask a question about your data..." required></textarea>
+          <div class="composer-footer">
+            <div class="hint">Enter to send · Shift + Enter for a new line</div>
+            <div class="actions">
+              <button class="send-button" id="send-button" type="submit">
+                <span>Send</span><span aria-hidden="true">↗</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </main>
+      </div>
+      <footer>
+        QueryMind validates every query as read-only before running it. The summary step sends up to 50 result rows to the configured model provider.
+        <br><span class="disclaimer">Demo build: there is no user sign-in, and the tenant ID only selects a database. Enterprise deployments use the client's own authentication and access controls.</span>
+      </footer>
+    </div>
+
+    <dialog id="manage" aria-labelledby="manage-title">
+      <div class="dlg-head"><h2 id="manage-title">Manage workspace</h2><button class="mini-button" id="close-manage" type="button">Close</button></div>
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" data-tab="upload" aria-selected="true">Upload database</button>
+        <button class="tab" role="tab" data-tab="rules" aria-selected="false">Business definitions</button>
+        <button class="tab" role="tab" data-tab="approved" aria-selected="false">Approved queries</button>
+        <button class="tab" role="tab" data-tab="workspaces" aria-selected="false">Workspaces</button>
+      </div>
+
+      <section class="tab-body" data-panel="upload">
+        <h3 style="margin:0 0 6px;font-size:14px">Upload your database</h3>
+        <p class="schema-description">Pick the database type, then choose a file. It is stored as an isolated workspace and its schema is indexed. You get a tenant ID to paste into the message box.</p>
+        <div class="field"><label for="connector-select">Database type</label><select id="connector-select"></select></div>
+        <div class="connector-info" id="connector-info" hidden></div>
+        <div id="file-upload-area">
+          <div class="upload-mode" role="radiogroup" aria-label="Upload mode">
+            <label><input type="radio" name="upload-mode" value="new" checked> Create a new tenant ID</label>
+            <label><input type="radio" name="upload-mode" value="replace"> Replace the database of an existing tenant ID</label>
+            <input class="tenant-input" id="replace-tenant-id" hidden autocomplete="off" spellcheck="false" placeholder="Tenant ID to replace (its current database is overwritten and re-indexed)">
+          </div>
+          <div class="schema-actions">
+            <input class="schema-question" id="database-file" type="file" accept=".db,.sqlite,.sqlite3,application/vnd.sqlite3" aria-label="SQLite database file">
+            <button class="schema-action-button" id="upload-database" type="button">Upload database</button>
+          </div>
+          <progress id="upload-progress" max="1" value="0" hidden></progress>
+          <p class="upload-status" id="upload-status" aria-live="polite"></p>
+          <div class="tenant-card" id="tenant-card" hidden>
+            <p class="tenant-label">Your tenant ID</p>
+            <div class="tenant-value-row">
+              <span class="tenant-value" id="tenant-value"></span>
+              <button class="schema-action-button" id="copy-tenant" type="button">Copy</button>
+            </div>
+            <p class="tenant-meta" id="tenant-meta"></p>
+          </div>
+          <p class="schema-description" style="margin-top:10px">Replacing keeps the same tenant ID and overwrites its stored database, so nothing piles up. Remove old databases under "Workspaces".</p>
+        </div>
+      </section>
+
+      <section class="tab-body" data-panel="rules" hidden>
+        <p class="schema-description">Teach QueryMind your company's definitions (for example "active customer" or "revenue"). The exact SQL expression you provide is used whenever a question matches.</p>
+        <div id="rules-list"></div>
+        <h3 style="margin:14px 0 8px;font-size:13px" id="rule-form-title">Add a definition</h3>
+        <div class="field"><label for="rule-name">Name</label><input id="rule-name" maxlength="200" placeholder="active_customer"></div>
+        <div class="field"><label for="rule-description">Plain-English description</label><input id="rule-description" maxlength="2000" placeholder="A customer who rented in the last 90 days"></div>
+        <div class="field"><label for="rule-sql">SQL expression</label><textarea id="rule-sql" maxlength="8000" placeholder="last_rental_date >= date('now','-90 days')"></textarea></div>
+        <div class="field"><label for="rule-tables">Tables (comma separated)</label><input id="rule-tables" placeholder="customer, rental"></div>
+        <div class="field"><label for="rule-synonyms">Synonyms (comma separated)</label><input id="rule-synonyms" placeholder="recent customer, engaged customer"></div>
+        <p class="upload-status" id="rule-status" aria-live="polite"></p>
+        <div class="side-row">
+          <button class="schema-action-button" id="rule-save" type="button">Save definition</button>
+          <button class="mini-button" id="rule-reset" type="button">Clear form</button>
+          <button class="mini-button" id="rules-export" type="button">Export JSON</button>
+          <label class="mini-button" style="display:inline-block">Import JSON<input id="rules-import" type="file" accept=".json,application/json" hidden></label>
+        </div>
+      </section>
+
+      <section class="tab-body" data-panel="approved" hidden>
+        <p class="schema-description">Approved queries are verified question/SQL pairs for this database. QueryMind uses them as examples to answer similar questions more reliably. Save one from the "Save as approved" button on any answer.</p>
+        <div id="approved-list"></div>
+      </section>
+
+      <section class="tab-body" data-panel="workspaces" hidden>
+        <p class="schema-description">Every uploaded database. Deleting a workspace removes its database file, index, definitions, chats and traces.</p>
+        <div id="workspace-list"></div>
+      </section>
+    </dialog>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const conversation = $("conversation");
+      const form = $("query-form");
+      const input = $("query-input");
+      const sendButton = $("send-button");
+      const clearButton = $("clear-button");
+      const suggestions = $("suggestions");
+      const databaseFile = $("database-file");
+      const workspaceId = $("workspace-id");
+      const uploadDatabaseButton = $("upload-database");
+      const uploadStatus = $("upload-status");
+      const uploadProgress = $("upload-progress");
+      const tenantCard = $("tenant-card");
+      const tenantValue = $("tenant-value");
+      const tenantMeta = $("tenant-meta");
+      const copyTenantButton = $("copy-tenant");
+      const replaceTenantInput = $("replace-tenant-id");
+      const uploadModeInputs = document.querySelectorAll('input[name="upload-mode"]');
+      const manage = $("manage");
+
+      const history = []; // classifier context: [{role, content}]
+      const state = { tenant: "", profile: null, conversationId: null, last: null, connectors: [], rules: [], editingRule: null };
+      const DEFAULT_GREETING = "Hi! Ask me anything about your data. I write read-only SQL, run it, and explain the result.";
+      const GENERIC_SUGGESTIONS = ["Hello, what can you do?"];
+      const STAGE_TEXT = {
+        classifying: "Understanding your question…",
+        retrieving: "Finding the relevant tables…",
+        generating: "Writing and running the SQL…",
+        summarizing: "Summarising the result…",
+      };
+      const ROUTE_LABELS = {
+        chat: "General chat", clarification: "Needs clarification", query: "Actionable query",
+        refusal: "Read-only: request declined", no_matching_tables: "No matching data",
+        query_failed: "Couldn't answer", error: "Request failed", notice: "Note",
+      };
+
+      // ---------- tiny helpers ----------
+      function h(tag, props, ...children) {
+        const el = document.createElement(tag);
+        for (const [key, value] of Object.entries(props || {})) {
+          if (value === undefined || value === null || value === false) continue;
+          if (key === "class") el.className = value;
+          else if (key === "text") el.textContent = value;
+          else if (key.startsWith("on")) el.addEventListener(key.slice(2), value);
+          else el.setAttribute(key, value === true ? "" : value);
+        }
+        for (const child of children.flat()) if (child !== null && child !== undefined) el.append(child);
+        return el;
+      }
+      function detailText(body, fallback) {
+        const d = body && body.detail;
+        if (typeof d === "string") return d;
+        if (d && d.message) return d.message;
+        if (Array.isArray(d) && d[0] && d[0].msg) return d[0].msg;
+        return fallback;
+      }
+      async function api(path, options) {
+        const response = await fetch(path, options);
+        let body = null;
+        try { body = await response.json(); } catch {}
+        if (!response.ok) {
+          const error = new Error(detailText(body, `Request failed (${response.status})`));
+          error.status = response.status;
+          error.detail = body && body.detail;
+          throw error;
+        }
+        return body;
+      }
+      const jsend = (method, path, data) => api(path, {
+        method, headers: { "Content-Type": "application/json" }, body: data === undefined ? undefined : JSON.stringify(data),
+      });
+      const currentWorkspaceId = () => workspaceId.value.trim();
+      const enc = encodeURIComponent;
+      function download(filename, text, type) {
+        const url = URL.createObjectURL(new Blob([text], { type }));
+        const a = h("a", { href: url, download: filename });
+        document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+      function formatNumber(value) {
+        return Number(value).toLocaleString(undefined, { maximumFractionDigits: Math.abs(value) >= 100 ? 0 : 2 });
+      }
+      function scrollToLatest() {
+        conversation.scrollTop = conversation.scrollHeight;
+        window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+      }
+
+      // ---------- persistence of chats (server side, per tenant) ----------
+      function setUrlChat(id) {
+        try {
+          const url = new URL(window.location.href);
+          if (id) url.searchParams.set("c", id); else url.searchParams.delete("c");
+          window.history.replaceState(null, "", url);
+        } catch {}
+      }
+      async function ensureConversation() {
+        if (state.conversationId || !state.tenant) return;
+        const created = await jsend("POST", `/tenants/${enc(state.tenant)}/conversations`);
+        state.conversationId = created.id;
+        setUrlChat(created.id);
+        $("share-chat").disabled = false;
+      }
+      function persist(role, payload) {
+        if (!state.conversationId) return;
+        jsend("POST", `/conversations/${state.conversationId}/messages`, { role, payload })
+          .then(refreshChatList).catch(() => {});
+      }
+      function slimAnswer(answer) {
+        // Keep stored chats small: the table shows 25 rows, so 200 is plenty to re-render.
+        const rows = answer.result.rows;
+        if (rows.length <= 200) return answer;
+        return { ...answer, result: { ...answer.result, rows: rows.slice(0, 200) }, stored_partial: true };
+      }
+      async function refreshChatList() {
+        const list = $("chat-list");
+        if (!state.tenant) { list.replaceChildren(h("p", { class: "empty", text: "Connect a database to see saved chats." })); return; }
+        try {
+          const chats = await api(`/tenants/${enc(state.tenant)}/conversations`);
+          list.replaceChildren(...(chats.length ? chats.map((chat) => {
+            const item = h("div", { class: "chat-item", role: "button", tabindex: "0", "aria-current": chat.id === state.conversationId ? "true" : "false" },
+              h("span", { text: chat.title }),
+              h("button", { "aria-label": "Delete chat", text: "×", onclick: async (event) => {
+                event.stopPropagation();
+                await jsend("DELETE", `/conversations/${chat.id}`).catch(() => {});
+                if (chat.id === state.conversationId) startNewChat();
+                refreshChatList();
+              } }));
+            item.addEventListener("click", () => openConversation(chat.id));
+            return item;
+          }) : [h("p", { class: "empty", text: "No saved chats yet." })]));
+        } catch { /* sidebar is best effort */ }
+      }
+      async function openConversation(id) {
+        try {
+          const chat = await api(`/conversations/${enc(id)}`);
+          workspaceId.value = chat.tenant_id;
+          if (chat.tenant_id !== state.tenant) {
+            state.tenant = chat.tenant_id;
+            try { localStorage.setItem("querymind-workspace-id", chat.tenant_id); } catch {}
+            await loadProfile();
+          }
+          state.conversationId = chat.id;
+          state.last = null;
+          history.length = 0;
+          conversation.replaceChildren();
+          for (const message of chat.messages) {
+            if (message.role === "user") {
+              addUserMessage(message.payload.text, false);
+              history.push({ role: "user", content: message.payload.text });
+            } else {
+              renderStored(message.payload);
+              if (message.payload.reply) history.push({ role: "assistant", content: message.payload.reply });
+            }
+          }
+          if (history.length > 12) history.splice(0, history.length - 12);
+          suggestions.hidden = true;
+          setUrlChat(chat.id);
+          $("share-chat").disabled = false;
+          $("sidebar").classList.remove("open");
+          refreshChatList();
+        } catch (error) {
+          startNewChat(`Could not open that chat: ${error.message}`);
+        }
+      }
+      function renderStored(payload) {
+        if (payload.kind === "answer") {
+          addAnswerMessage(payload.answer, payload.question, payload.heading, false);
+          state.last = { question: payload.question, sql: payload.answer.sql }; // follow-ups can refine it
+        }
+        else if (payload.kind === "failure") addFailureMessage(payload.route, payload.message, payload.detail || {}, false);
+        else addAssistantMessage(payload.route || "chat", payload.text || "", false, payload.reply);
+      }
+
+      // ---------- messages ----------
+      function avatar() { return h("div", { class: "avatar", "aria-hidden": "true", text: "Q" }); }
+      function addUserMessage(text, save = true) {
+        conversation.append(h("div", { class: "message-row user" }, h("div", { class: "message-content", text })));
+        if (save) persist("user", { text });
+        scrollToLatest();
+      }
+      function addAssistantMessage(route, text, save = true, reply) {
+        const bubble = h("div", { class: route === "query" ? "query-result" : "assistant-bubble", text });
+        conversation.append(h("div", { class: "message-row assistant" }, avatar(),
+          h("div", { class: "message-content" }, h("div", { class: "route-label", "data-route": route, text: ROUTE_LABELS[route] || "Response" }), bubble)));
+        if (save) persist("assistant", { kind: "text", route, text, reply: reply || text });
+        scrollToLatest();
+      }
+      function addFailureMessage(route, message, detail, save = true) {
+        const body = h("div", { class: "assistant-bubble", text: message });
+        const content = h("div", { class: "message-content" },
+          h("div", { class: "route-label", "data-route": route, text: ROUTE_LABELS[route] || "Response" }), body);
+        const qs = detail.suggested_questions || [];
+        if (qs.length) {
+          content.append(h("div", { class: "answer-note info", style: "margin-top:8px", text: "Try one of these instead:" }),
+            h("div", { class: "failure-chips" }, qs.map((q) => h("button", { class: "suggestion", type: "button", text: q, onclick: () => submitQuery(q) }))));
+        }
+        if ((detail.tables || []).length) {
+          content.append(h("div", { class: "answer-note info", style: "margin-top:8px", text: `Tables in this database: ${detail.tables.join(", ")}` }));
+        }
+        if ((detail.attempts || []).length) {
+          const pre = h("pre", { text: detail.attempts.map((a, i) => `Attempt ${i + 1}\n${a.sql || "(no SQL)"}\n${a.error ? "→ " + a.error : "→ ok"}`).join("\n\n") });
+          content.append(h("div", { style: "margin-top:8px" }, detailsBlock("Show attempts", pre)));
+        }
+        conversation.append(h("div", { class: "message-row assistant" }, avatar(), content));
+        if (save) persist("assistant", { kind: "failure", route, message, detail: { suggested_questions: qs, tables: detail.tables || [], attempts: detail.attempts || [] }, reply: message });
+        scrollToLatest();
+      }
+      function addProgressRow(initial) {
+        const text = h("span", { class: "progress-text", text: initial });
+        const dots = h("div", { class: "thinking" }, h("span"), h("span"), h("span"));
+        const wrap = h("div", { class: "progress-wrap" }, dots, text);
+        const body = h("div", { class: "message-content" }, h("div", { class: "assistant-bubble", "aria-label": "QueryMind is working" }, wrap));
+        const row = h("div", { class: "message-row assistant" }, avatar(), body);
+        conversation.append(row);
+        scrollToLatest();
+        return { row, stage: (name) => { text.textContent = STAGE_TEXT[name] || name; }, remove: () => row.remove() };
+      }
+
+      // ---------- charts ----------
+      const CHART_COLORS = ["#5746d8", "#389f79", "#e0a12d", "#d9534f", "#2f8fc7", "#a35bd6", "#7a8794", "#d9814f"];
+      const SVG_NS = "http://www.w3.org/2000/svg";
+      function svgEl(name, attrs, text) {
+        const node = document.createElementNS(SVG_NS, name);
+        for (const [key, value] of Object.entries(attrs || {})) node.setAttribute(key, value);
+        if (text !== undefined) node.textContent = text;
+        return node;
+      }
+      function axisChart(chart) {
+        const width = 560, height = 260;
+        const numericX = chart.type === "scatter";
+        const margin = { top: 12, right: 14, bottom: !numericX && chart.data.length > 8 ? 70 : 36, left: 52 };
+        const plotW = width - margin.left - margin.right;
+        const plotH = height - margin.top - margin.bottom;
+        const yValues = chart.data.flatMap((d) => chart.series.map((s) => Number(d[s.dataKey]) || 0));
+        const maxV = Math.max(0, ...yValues), minV = numericX ? Math.min(...yValues) : Math.min(0, ...yValues);
+        const span = maxV - minV || 1;
+        const y = (v) => margin.top + plotH - ((v - minV) / span) * plotH;
+        const xs = numericX ? chart.data.map((d) => Number(d[chart.xKey]) || 0) : [];
+        const minX = numericX ? Math.min(...xs) : 0, spanX = numericX ? (Math.max(...xs) - minX || 1) : 1;
+        const slot = plotW / chart.data.length;
+        const x = numericX ? (i) => margin.left + ((xs[i] - minX) / spanX) * plotW : (i) => margin.left + slot * i + slot / 2;
+        const svg = svgEl("svg", { viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": `${chart.type} chart` });
+        for (let t = 0; t <= 4; t += 1) {
+          const v = minV + (span * t) / 4;
+          svg.append(svgEl("line", { x1: margin.left, x2: width - margin.right, y1: y(v), y2: y(v), stroke: "#e7eaf1" }));
+          svg.append(svgEl("text", { x: margin.left - 6, y: y(v) + 3, "text-anchor": "end" }, formatNumber(v)));
+        }
+        if (numericX) {
+          for (let t = 0; t <= 4; t += 1) {
+            const v = minX + (spanX * t) / 4;
+            svg.append(svgEl("text", { x: margin.left + (plotW * t) / 4, y: height - margin.bottom + 14, "text-anchor": "middle" }, formatNumber(v)));
+          }
+          svg.append(svgEl("text", { x: margin.left + plotW / 2, y: height - 4, "text-anchor": "middle" }, chart.xKey));
+        } else {
+          const rotate = chart.data.length > 8;
+          const step = Math.max(1, Math.ceil(chart.data.length / 40));
+          chart.data.forEach((d, i) => {
+            if (i % step) return;
+            const label = String(d[chart.xKey]);
+            const attrs = { x: x(i), y: height - margin.bottom + 14, "text-anchor": rotate ? "end" : "middle" };
+            if (rotate) attrs.transform = `rotate(-40 ${x(i)} ${height - margin.bottom + 14})`;
+            svg.append(svgEl("text", attrs, label.length > 12 ? `${label.slice(0, 11)}…` : label));
+          });
+        }
+        chart.series.forEach((series, si) => {
+          const color = CHART_COLORS[si % CHART_COLORS.length];
+          const value = (d) => Number(d[series.dataKey]) || 0;
+          if (chart.type === "line") {
+            svg.append(svgEl("polyline", { points: chart.data.map((d, i) => `${x(i)},${y(value(d))}`).join(" "), fill: "none", stroke: color, "stroke-width": 2 }));
+            if (chart.data.length <= 60) chart.data.forEach((d, i) => svg.append(svgEl("circle", { cx: x(i), cy: y(value(d)), r: 3, fill: color })));
+          } else if (chart.type === "scatter") {
+            chart.data.forEach((d, i) => svg.append(svgEl("circle", { cx: x(i), cy: y(value(d)), r: 3.5, fill: color, "fill-opacity": .65 })));
+          } else {
+            const group = slot * 0.7, barW = group / chart.series.length;
+            chart.data.forEach((d, i) => {
+              const v = value(d);
+              const bar = svgEl("rect", { x: x(i) - group / 2 + si * barW, y: Math.min(y(v), y(0)), width: Math.max(barW - 2, 1), height: Math.abs(y(v) - y(0)), fill: color, rx: 2 });
+              bar.append(svgEl("title", {}, `${d[chart.xKey]}: ${formatNumber(v)}`));
+              svg.append(bar);
+            });
+          }
+        });
+        return svg;
+      }
+      function pieChart(chart) {
+        const key = chart.series[0].dataKey;
+        const total = chart.data.reduce((sum, d) => sum + (Number(d[key]) || 0), 0) || 1;
+        const svg = svgEl("svg", { viewBox: "0 0 560 220", role: "img", "aria-label": "pie chart" });
+        const cx = 110, cy = 110, r = 90;
+        let angle = -Math.PI / 2;
+        chart.data.forEach((d, i) => {
+          const value = Number(d[key]) || 0;
+          const sweep = (value / total) * Math.PI * 2;
+          const color = CHART_COLORS[i % CHART_COLORS.length];
+          if (chart.data.length === 1 || sweep >= Math.PI * 2 - 1e-6) {
+            svg.append(svgEl("circle", { cx, cy, r, fill: color }));
+          } else {
+            const x1 = cx + r * Math.cos(angle), y1 = cy + r * Math.sin(angle);
+            const x2 = cx + r * Math.cos(angle + sweep), y2 = cy + r * Math.sin(angle + sweep);
+            const slice = svgEl("path", { d: `M${cx},${cy} L${x1},${y1} A${r},${r} 0 ${sweep > Math.PI ? 1 : 0} 1 ${x2},${y2} Z`, fill: color, stroke: "#fff", "stroke-width": 1.5 });
+            slice.append(svgEl("title", {}, `${d[chart.xKey]}: ${formatNumber(value)} (${((value / total) * 100).toFixed(1)}%)`));
+            svg.append(slice);
+          }
+          angle += sweep;
+          svg.append(svgEl("rect", { x: 250, y: 18 + i * 22, width: 10, height: 10, rx: 2, fill: color }));
+          svg.append(svgEl("text", { x: 267, y: 27 + i * 22 }, `${String(d[chart.xKey]).slice(0, 28)} · ${((value / total) * 100).toFixed(1)}%`));
+        });
+        return svg;
+      }
+      // Renders the Recharts-shaped payload ({type, xKey, series, data}) as inline SVG,
+      // so the demo needs no charting library. A React app can pass the same payload
+      // straight to <BarChart>/<LineChart>/<PieChart>/<ScatterChart>.
+      function renderChart(chart) {
+        if (chart.type === "kpi") {
+          const point = chart.data[0];
+          return h("div", { class: "kpi-row" }, chart.series.map((s) =>
+            h("div", { class: "kpi" }, h("b", { text: Number(point[s.dataKey]).toLocaleString(undefined, { maximumFractionDigits: 2 }) }),
+              h("span", { text: chart.series.length === 1 && point[chart.xKey] !== s.name ? `${point[chart.xKey]} · ${s.name}` : s.name }))));
+        }
+        const card = h("div", { class: "chart-card" });
+        if (chart.type !== "pie" && chart.series.length > 1) {
+          card.append(h("div", { class: "chart-legend" }, chart.series.map((s, si) =>
+            h("span", {}, h("i", { style: `background:${CHART_COLORS[si % CHART_COLORS.length]}` }), s.name))));
+        }
+        card.append(chart.type === "pie" ? pieChart(chart) : axisChart(chart));
+        if (chart.reason) card.append(h("div", { class: "chart-caption", text: chart.reason }));
+        return card;
+      }
+
+      // ---------- answer card ----------
+      function detailsBlock(title, child, open) {
+        return h("details", { class: "answer-details", open: !!open }, h("summary", { text: title }), child);
+      }
+      function renderResultTable(result) {
+        const rows = result.rows.slice(0, 25);
+        return h("div", { class: "table-wrap" }, h("table", {},
+          h("tr", {}, result.columns.map((name) => h("th", { text: name }))),
+          rows.map((row) => h("tr", {}, row.map((cell) => h("td", { text: cell === null ? "null" : String(cell) }))))));
+      }
+      function csvOf(result) {
+        const quote = (value) => {
+          if (value === null || value === undefined) return "";
+          let text = String(value);
+          // Neutralise spreadsheet formulas in text cells.
+          if (typeof value === "string" && /^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+          return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+        };
+        return [result.columns.map(quote).join(","), ...result.rows.map((row) => row.map(quote).join(","))].join("\r\n");
+      }
+      function traceBlock(trace) {
+        const stages = trace.stages || [];
+        const longest = Math.max(1, ...stages.map((s) => s.ms));
+        const names = { retrieve_schema: "Find tables", generate_and_execute: "Write & run SQL", summarize: "Summarise" };
+        const box = h("div", {}, stages.map((s) => h("div", { class: "trace-stage" },
+          h("span", { style: "width:120px", text: names[s.name] || s.name }),
+          h("i", { style: `width:${Math.max(4, Math.round((s.ms / longest) * 160))}px` }),
+          h("span", { text: s.ms >= 1000 ? `${(s.ms / 1000).toFixed(1)} s` : `${s.ms} ms` }))));
+        const gen = stages.find((s) => s.name === "generate_and_execute") || {};
+        const tables = (stages.find((s) => s.name === "retrieve_schema") || {}).tables || [];
+        const meta = [
+          `Total ${trace.total_ms >= 1000 ? (trace.total_ms / 1000).toFixed(1) + " s" : trace.total_ms + " ms"}`,
+          `Tables considered: ${tables.join(", ") || "none"}`,
+          `SQL attempts: ${(gen.attempts || []).length}, automatic repairs: ${gen.retries || 0}`,
+          `Models — SQL: ${(trace.models || {}).sql || "n/a"}, summary: ${(trace.models || {}).summary || "n/a"}`,
+          `Trace ID: ${trace.id}`,
+        ];
+        box.append(h("div", { class: "trace-meta" }, meta.map((line) => h("div", { text: line }))));
+        return box;
+      }
+      function buildAnswerCard(answer, question, heading) {
+        const content = h("div", { class: "message-content answer-card" },
+          h("div", { class: "route-label", "data-route": "query", text: "Answer" }));
+        if (heading) content.append(h("div", { class: "answer-heading", text: heading }));
+        content.append(h("div", { class: "answer-text", text: answer.answer || "The data was retrieved, but a written summary could not be produced." }));
+        if (answer.answer_error) content.append(h("div", { class: "answer-error", text: `Summary unavailable: ${answer.answer_error}` }));
+        for (const note of answer.notes || []) content.append(h("div", { class: "answer-note", text: note }));
+        if (answer.stored_partial) content.append(h("div", { class: "answer-note info", text: "Showing the first 200 saved rows of this older result; re-ask for the full data." }));
+        if (answer.chart) content.append(renderChart(answer.chart));
+        if ((answer.method || []).length) {
+          content.append(h("div", { class: "method-title", text: "How this was computed" }),
+            h("ol", { class: "method" }, answer.method.map((step) => h("li", { text: step }))));
+        }
+        const sql = h("pre", { text: answer.sql + (answer.retries_used ? `\n\n-- corrected automatically after ${answer.retries_used} retr${answer.retries_used === 1 ? "y" : "ies"}` : "") });
+        content.append(detailsBlock("SQL used", sql, true));
+
+        const total = answer.result.row_count;
+        const shown = Math.min(answer.result.rows.length, 25);
+        const dataBlock = h("div", {}, h("div", { class: "data-caption", text: `${total.toLocaleString()} row${total === 1 ? "" : "s"} returned${answer.result.truncated ? " (capped)" : ""}; showing ${shown}.` }), renderResultTable(answer.result));
+        content.append(detailsBlock(`Data (${total.toLocaleString()} rows)`, dataBlock));
+
+        const saveButton = h("button", { class: "mini-button", type: "button", text: "Save as approved query" });
+        saveButton.addEventListener("click", async () => {
+          saveButton.disabled = true;
+          try {
+            await jsend("POST", `/tenants/${enc(state.tenant)}/approved-queries`, { question: question || heading || "Saved query", sql: answer.sql });
+            saveButton.textContent = "Saved ✓";
+          } catch (error) {
+            saveButton.textContent = "Could not save"; saveButton.title = error.message; saveButton.disabled = false;
+          }
+        });
+        content.append(h("div", { class: "answer-actions" },
+          h("button", { class: "mini-button", type: "button", text: "Export CSV", onclick: () => download("querymind_result.csv", csvOf(answer.result), "text/csv") }),
+          saveButton));
+        if (answer.trace) content.append(detailsBlock("How QueryMind got here (trace)", traceBlock(answer.trace)));
+        return content;
+      }
+      function addAnswerMessage(answer, question, heading, save = true) {
+        conversation.append(h("div", { class: "message-row assistant" }, avatar(), buildAnswerCard(answer, question, heading)));
+        if (save) persist("assistant", { kind: "answer", answer: slimAnswer(answer), question, heading, reply: answer.answer || question });
+        scrollToLatest();
+      }
+
+      // ---------- asking ----------
+      async function streamAnswer(body, onStage) {
+        const response = await fetch(`/tenants/${enc(currentWorkspaceId())}/answer/stream`, {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+        });
+        if (!response.ok || !response.body) {
+          let parsed = null;
+          try { parsed = await response.json(); } catch {}
+          const error = new Error(detailText(parsed, "The question could not be answered."));
+          error.detail = parsed && parsed.detail;
+          throw error;
+        }
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "", final = null;
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (value) buffer += decoder.decode(value, { stream: true });
+          let newline;
+          while ((newline = buffer.indexOf("\n")) >= 0) {
+            const line = buffer.slice(0, newline).trim();
+            buffer = buffer.slice(newline + 1);
+            if (!line) continue;
+            const event = JSON.parse(line);
+            if (event.stage === "done") final = event.answer;
+            else if (event.stage === "error") {
+              const error = new Error(detailText({ detail: event.detail }, "The question could not be answered."));
+              error.detail = event.detail;
+              throw error;
+            } else onStage(event.stage);
+          }
+          if (done) break;
+        }
+        if (!final) throw new Error("The answer stream ended unexpectedly.");
+        return final;
+      }
+
+      // Answers one question into its own card; resolves to the reply text for history.
+      async function answerOne(question, heading, previous) {
+        const progress = addProgressRow(STAGE_TEXT.retrieving);
+        const body = { query: question };
+        if (previous) { body.previous_question = previous.question; body.previous_sql = previous.sql; }
+        try {
+          const answer = await streamAnswer(body, progress.stage);
+          const anchor = progress.row;
+          progress.remove();
+          const row = h("div", { class: "message-row assistant" }, avatar(), buildAnswerCard(answer, question, heading));
+          conversation.append(row);
+          persist("assistant", { kind: "answer", answer: slimAnswer(answer), question, heading, reply: answer.answer || question });
+          scrollToLatest();
+          return { reply: answer.answer || question, sql: answer.sql, question };
+        } catch (error) {
+          progress.remove();
+          const detail = error.detail && typeof error.detail === "object" ? error.detail : {};
+          const route = detail.code || "error";
+          addFailureMessage(route, detail.message || error.message || "The question could not be answered.", detail);
+          return { reply: detail.message || error.message, failed: true };
+        }
+      }
+
+      async function submitQuery(query) {
+        const cleanQuery = query.trim();
+        if (!cleanQuery || sendButton.disabled) return;
+        syncTenant();
+        sendButton.disabled = true;
+        clearButton.disabled = true;
+        suggestions.hidden = true;
+        try {
+          try { await ensureConversation(); } catch { /* chats are optional */ }
+          addUserMessage(cleanQuery);
+          input.value = "";
+          input.focus();
+          const understanding = addProgressRow(STAGE_TEXT.classifying);
+          let result;
+          try {
+            result = await jsend("POST", "/query", { query: cleanQuery, context: history.slice(-12), tenant_id: currentWorkspaceId() || undefined });
+          } catch (error) {
+            understanding.remove();
+            addAssistantMessage("error", error.message || "The request could not be completed.");
+            return;
+          }
+          understanding.remove();
+
+          let reply = result.response || result.clarification_question || result.actionable_query;
+          if (result.route === "query" && currentWorkspaceId()) {
+            // A message with several independent asks arrives pre-split; each part
+            // gets its own query and its own answer card, run in parallel.
+            const questions = result.sub_questions && result.sub_questions.length > 1 ? result.sub_questions : [result.actionable_query];
+            const multi = questions.length > 1;
+            if ((result.skipped_sub_questions || []).length) {
+              addAssistantMessage("notice", `I'll answer the first ${questions.length} questions now. Ask these separately afterwards: ${result.skipped_sub_questions.join(" · ")}`);
+            }
+            const previous = !multi ? state.last : null;
+            const outcomes = await Promise.all(questions.map((q) => answerOne(q, multi ? q : null, previous)));
+            const good = outcomes.filter((o) => !o.failed);
+            state.last = !multi && good[0] ? { question: good[0].question, sql: good[0].sql } : null;
+            reply = outcomes.map((o) => o.reply).join("\n");
+          } else {
+            addAssistantMessage(result.route, reply, true, reply);
+            if (result.route === "query") {
+              addAssistantMessage("chat", "Upload a database from \"Manage workspace\", or paste a tenant ID below, to get an answer, SQL and chart.");
+            }
+          }
+          history.push({ role: "user", content: cleanQuery });
+          history.push({ role: "assistant", content: String(reply).slice(0, 3900) });
+          if (history.length > 12) history.splice(0, history.length - 12);
+        } catch {
+          addAssistantMessage("error", "Could not reach the QueryMind server. Check that it is running and try again.");
+        } finally {
+          sendButton.disabled = false;
+          clearButton.disabled = false;
+          input.focus();
+        }
+      }
+
+      form.addEventListener("submit", (event) => { event.preventDefault(); submitQuery(input.value); });
+      input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); form.requestSubmit(); }
+      });
+      suggestions.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-prompt]");
+        if (button) submitQuery(button.dataset.prompt);
+      });
+
+      // ---------- tenant / chat lifecycle ----------
+      let activeTenant = "";
+      function renderSuggestions() {
+        const questions = state.profile ? (state.profile.suggested_questions || []) : GENERIC_SUGGESTIONS;
+        suggestions.replaceChildren(...questions.map((q) => h("button", { class: "suggestion", type: "button", "data-prompt": q, text: q })));
+        suggestions.hidden = !questions.length;
+      }
+      function renderOverview() {
+        const box = $("overview");
+        const p = state.profile;
+        if (!p) { box.hidden = true; $("workspace-summary").textContent = "No database connected. Upload one to begin."; return; }
+        $("workspace-summary").textContent = `${p.filename} · ${p.table_count} tables · ${p.total_rows.toLocaleString()} rows`;
+        const coverage = (p.date_coverage || []).slice(0, 4).map((c) => `${c.table}.${c.column}: ${c.min} → ${c.max}`);
+        box.replaceChildren(
+          h("h2", { text: `Connected to ${p.filename}` }),
+          h("div", { class: "stat-row" },
+            h("div", { class: "stat" }, h("b", { text: String(p.table_count) }), h("span", { text: "tables" })),
+            h("div", { class: "stat" }, h("b", { text: p.total_rows.toLocaleString() }), h("span", { text: "rows" })),
+            h("div", { class: "stat" }, h("b", { text: String(p.relationship_count) }), h("span", { text: "relationships" }))),
+          coverage.length ? h("p", { text: `Data covers — ${coverage.join(" · ")}` }) : null,
+          ...(p.warnings || []).map((w) => h("p", { class: "warn", text: `⚠ ${w}` })),
+          detailsBlock("Largest tables", h("div", { class: "method-title", style: "padding:0 12px 10px;text-transform:none;letter-spacing:0;font-size:12px;color:#354158;margin:0", text: (p.tables || []).slice(0, 12).map((t) => `${t.name} (${t.rows.toLocaleString()})`).join(", ") })),
+        );
+        box.hidden = false;
+      }
+      async function loadProfile() {
+        state.profile = null;
+        if (state.tenant) {
+          try { state.profile = await api(`/tenants/${enc(state.tenant)}/profile`); } catch { state.profile = null; }
+        }
+        renderOverview();
+        renderSuggestions();
+      }
+      function startNewChat(greeting) {
+        history.length = 0;
+        state.last = null;
+        state.conversationId = null;
+        setUrlChat(null);
+        $("share-chat").disabled = true;
+        conversation.replaceChildren();
+        addAssistantMessage("chat", greeting || DEFAULT_GREETING, false);
+        renderSuggestions();
+        refreshChatList();
+        input.focus();
+      }
+      // Changing the tenant ID always starts a fresh chat, so answers from one
+      // database never mix with another database's conversation.
+      function syncTenant() {
+        const value = workspaceId.value.trim();
+        if (value === activeTenant) return false;
+        activeTenant = value;
+        state.tenant = value;
+        try { localStorage.setItem("querymind-workspace-id", value); } catch {}
+        loadProfile().then(() => startNewChat(
+          value
+            ? `Switched to tenant ${value}. New chat started. What would you like to know about this database?`
+            : "Tenant ID cleared. New chat started. Paste a tenant ID below to query a database."
+        ));
+        return true;
+      }
+      clearButton.addEventListener("click", () => startNewChat());
+      workspaceId.addEventListener("change", syncTenant);
+      workspaceId.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") { event.preventDefault(); workspaceId.blur(); syncTenant(); }
+      });
+      $("share-chat").addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(window.location.href); $("share-chat").textContent = "Copied"; }
+        catch { $("share-chat").textContent = "Copy from address bar"; }
+        setTimeout(() => { $("share-chat").textContent = "Copy link"; }, 1500);
+      });
+      $("sidebar-toggle").addEventListener("click", () => $("sidebar").classList.toggle("open"));
+
+      // ---------- manage dialog ----------
+      function showTab(name) {
+        document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tab === name)));
+        document.querySelectorAll(".tab-body").forEach((p) => { p.hidden = p.dataset.panel !== name; });
+        if (name === "rules") loadRules();
+        if (name === "approved") loadApproved();
+        if (name === "workspaces") loadWorkspaces();
+      }
+      function openManage(tab) { showTab(tab || "upload"); if (!manage.open) manage.showModal(); }
+      document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => showTab(t.dataset.tab)));
+      $("open-manage").addEventListener("click", () => openManage("upload"));
+      $("side-upload").addEventListener("click", () => openManage("upload"));
+      $("connector-chip").addEventListener("click", () => openManage("upload"));
+      $("close-manage").addEventListener("click", () => manage.close());
+
+      // connectors
+      function renderConnectorInfo() {
+        const select = $("connector-select");
+        const spec = state.connectors.find((c) => c.key === select.value);
+        const info = $("connector-info");
+        const available = spec && spec.status === "available";
+        $("file-upload-area").hidden = !available;
+        info.hidden = available;
+        if (spec && !available) {
+          info.replaceChildren(
+            h("b", { text: `${spec.label} — configurable` }),
+            h("div", { text: `Dialect: ${spec.dialect}. QueryMind connects with a read-only account instead of a file upload. Settings needed: ${spec.settings.join(", ")}.` }),
+            h("div", { text: spec.notes }),
+            h("div", { text: "This build runs SQLite; to enable this database, set QUERYMIND_DB_CONNECTOR and add its read-only executor. The guardrail, retrieval, repair loop and UI are database-independent." }));
+        }
+      }
+      async function loadConnectors() {
+        try {
+          const data = await api("/connectors");
+          state.connectors = data.connectors;
+          const active = data.connectors.find((c) => c.active);
+          $("connector-chip").textContent = `Connector: ${active ? active.label.split(" (")[0] : "SQLite"}`;
+          const select = $("connector-select");
+          select.replaceChildren(...data.connectors.map((c) => h("option", { value: c.key, text: c.status === "available" ? c.label : `${c.label} (configurable)` })));
+          select.value = active ? active.key : "sqlite";
+          select.addEventListener("change", renderConnectorInfo);
+          renderConnectorInfo();
+        } catch { $("connector-chip").textContent = "Connector: unavailable"; }
+      }
+
+      // upload
+      function uploadMode() { return document.querySelector('input[name="upload-mode"]:checked').value; }
+      uploadModeInputs.forEach((radio) => radio.addEventListener("change", () => {
+        const replacing = uploadMode() === "replace";
+        replaceTenantInput.hidden = !replacing;
+        if (replacing) {
+          if (!replaceTenantInput.value.trim()) replaceTenantInput.value = workspaceId.value.trim();
+          replaceTenantInput.focus();
+        }
+      }));
+      function setUploadStatus(text, isError) {
+        uploadStatus.textContent = text;
+        uploadStatus.dataset.error = isError ? "true" : "false";
+      }
+      function uploadWithProgress(formData, onProgress) {
+        return new Promise((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          xhr.open("POST", "/databases/upload");
+          xhr.upload.onprogress = (event) => { if (event.lengthComputable) onProgress(event.loaded / event.total); };
+          xhr.onload = () => {
+            let body = null;
+            try { body = JSON.parse(xhr.responseText); } catch {}
+            if (xhr.status >= 200 && xhr.status < 300) resolve(body);
+            else reject(new Error(detailText(body, "Database upload failed.")));
+          };
+          xhr.onerror = () => reject(new Error("Could not reach the QueryMind server."));
+          xhr.send(formData);
+        });
+      }
+      uploadDatabaseButton.addEventListener("click", async () => {
+        if (!databaseFile.files.length) { setUploadStatus("Choose a SQLite database file first.", true); return; }
+        const replacing = uploadMode() === "replace";
+        const replaceId = replaceTenantInput.value.trim();
+        if (replacing && !replaceId) {
+          setUploadStatus("Enter the tenant ID whose database you want to replace.", true);
+          replaceTenantInput.focus();
+          return;
+        }
+        uploadDatabaseButton.disabled = true;
+        tenantCard.hidden = true;
+        uploadProgress.hidden = false;
+        uploadProgress.value = 0;
+        setUploadStatus(replacing ? "Replacing the database..." : "Uploading and inspecting the database...", false);
+        const formData = new FormData();
+        formData.append("file", databaseFile.files[0]);
+        if (replacing) formData.append("tenant_id", replaceId);
+        try {
+          const result = await uploadWithProgress(formData, (fraction) => { uploadProgress.value = fraction; });
+          uploadProgress.removeAttribute("value"); // indeterminate while indexing
+          setUploadStatus("Indexing the schema and profiling the data...", false);
+          let indexed = true, indexError = "";
+          try { await api(`/tenants/${enc(result.tenant_id)}/schema/refresh`, { method: "POST" }); }
+          catch (error) { indexed = false; indexError = error.message; }
+          let meta = `${result.filename} · ${result.table_count} tables · ${result.relationship_count} relationships`;
+          meta += indexed ? " · schema indexed" : " · not indexed yet";
+          setUploadStatus(indexed
+            ? (replacing ? "Database replaced and re-indexed. A new chat has started." : "Ready. The tenant ID is filled in and a new chat has started.")
+            : `Uploaded, but indexing failed: ${indexError}. Re-upload to retry.`, !indexed);
+          tenantValue.textContent = result.tenant_id;
+          tenantMeta.textContent = meta;
+          tenantCard.hidden = false;
+          workspaceId.value = result.tenant_id;
+          if (!syncTenant() && replacing) {
+            await loadProfile();
+            startNewChat("This tenant's database was replaced. New chat started. What would you like to know?");
+          }
+          if (indexed) setTimeout(() => { if (manage.open) manage.close(); }, 1200);
+        } catch (error) {
+          setUploadStatus(error.message || "Could not reach the QueryMind server.", true);
+        } finally {
+          uploadProgress.hidden = true;
+          uploadDatabaseButton.disabled = false;
+        }
+      });
+      copyTenantButton.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(tenantValue.textContent); copyTenantButton.textContent = "Copied"; }
+        catch { copyTenantButton.textContent = "Select & copy"; }
+        setTimeout(() => { copyTenantButton.textContent = "Copy"; }, 1500);
+      });
+
+      // business definitions
+      function resetRuleForm() {
+        for (const id of ["rule-name", "rule-description", "rule-sql", "rule-tables", "rule-synonyms"]) $(id).value = "";
+        state.editingRule = null;
+        $("rule-form-title").textContent = "Add a definition";
+      }
+      const splitList = (text) => text.split(",").map((s) => s.trim()).filter(Boolean);
+      async function loadRules() {
+        const list = $("rules-list");
+        if (!state.tenant) { list.replaceChildren(h("p", { class: "empty", text: "Connect a database first." })); return; }
+        try {
+          state.rules = await api(`/tenants/${enc(state.tenant)}/rules`);
+          list.replaceChildren(...(state.rules.length ? state.rules.map((rule) => h("div", { class: "list-item" },
+            h("b", { text: rule.name }), h("div", { text: rule.description }), h("code", { text: rule.sql_expression }),
+            h("div", { class: "answer-note info", text: `Tables: ${rule.tables.join(", ") || "any"}${rule.synonyms.length ? " · Synonyms: " + rule.synonyms.join(", ") : ""}` }),
+            h("div", { class: "side-row" },
+              h("button", { class: "mini-button", type: "button", text: "Edit", onclick: () => {
+                $("rule-name").value = rule.name; $("rule-description").value = rule.description; $("rule-sql").value = rule.sql_expression;
+                $("rule-tables").value = rule.tables.join(", "); $("rule-synonyms").value = rule.synonyms.join(", ");
+                state.editingRule = rule.name; $("rule-form-title").textContent = `Editing ${rule.name}`;
+              } }),
+              h("button", { class: "mini-button danger", type: "button", text: "Delete", onclick: async () => {
+                try { await jsend("DELETE", `/tenants/${enc(state.tenant)}/rules/${enc(rule.name)}`); loadRules(); }
+                catch (error) { $("rule-status").textContent = error.message; $("rule-status").dataset.error = "true"; }
+              } })))) : [h("p", { class: "empty", text: "No business definitions yet." })]));
+        } catch (error) { list.replaceChildren(h("p", { class: "empty", text: error.message })); }
+      }
+      $("rule-save").addEventListener("click", async () => {
+        const status = $("rule-status");
+        if (!state.tenant) { status.textContent = "Connect a database first."; status.dataset.error = "true"; return; }
+        const rule = { name: $("rule-name").value.trim(), description: $("rule-description").value.trim(), sql_expression: $("rule-sql").value.trim(), tables: splitList($("rule-tables").value), synonyms: splitList($("rule-synonyms").value) };
+        status.dataset.error = "false"; status.textContent = "Saving and re-indexing...";
+        try {
+          await jsend("POST", `/tenants/${enc(state.tenant)}/rules`, rule);
+          if (state.editingRule && state.editingRule !== rule.name) await jsend("DELETE", `/tenants/${enc(state.tenant)}/rules/${enc(state.editingRule)}`).catch(() => {});
+          status.textContent = "Saved. It is used for the next question."; resetRuleForm(); loadRules();
+        } catch (error) { status.textContent = error.message; status.dataset.error = "true"; }
+      });
+      $("rule-reset").addEventListener("click", resetRuleForm);
+      $("rules-export").addEventListener("click", async () => {
+        try { download("business_definitions.json", JSON.stringify(await api(`/tenants/${enc(state.tenant)}/rules/export`), null, 2), "application/json"); }
+        catch (error) { $("rule-status").textContent = error.message; $("rule-status").dataset.error = "true"; }
+      });
+      $("rules-import").addEventListener("change", async (event) => {
+        const file = event.target.files[0];
+        event.target.value = "";
+        const status = $("rule-status");
+        if (!file) return;
+        try {
+          const rules = JSON.parse(await file.text());
+          if (!Array.isArray(rules)) throw new Error("The file must contain a JSON array of definitions.");
+          const replace = confirm("Replace all existing definitions with this file? Cancel merges them instead.");
+          status.dataset.error = "false"; status.textContent = "Importing and re-indexing...";
+          await jsend("POST", `/tenants/${enc(state.tenant)}/rules/import`, { rules, replace });
+          status.textContent = `Imported ${rules.length} definition(s).`; loadRules();
+        } catch (error) { status.textContent = error.message; status.dataset.error = "true"; }
+      });
+
+      // approved queries
+      async function loadApproved() {
+        const list = $("approved-list");
+        if (!state.tenant) { list.replaceChildren(h("p", { class: "empty", text: "Connect a database first." })); return; }
+        try {
+          const items = await api(`/tenants/${enc(state.tenant)}/approved-queries`);
+          list.replaceChildren(...(items.length ? items.map((item) => h("div", { class: "list-item" },
+            h("b", { text: item.question }), h("code", { text: item.sql }),
+            h("div", { class: "side-row" }, h("button", { class: "mini-button danger", type: "button", text: "Remove", onclick: async () => {
+              await jsend("DELETE", `/tenants/${enc(state.tenant)}/approved-queries/${item.id}`).catch(() => {}); loadApproved();
+            } })))) : [h("p", { class: "empty", text: "None yet. Use \"Save as approved query\" on a correct answer." })]));
+        } catch (error) { list.replaceChildren(h("p", { class: "empty", text: error.message })); }
+      }
+
+      // workspaces
+      async function loadWorkspaces() {
+        const list = $("workspace-list");
+        try {
+          const items = await api("/tenants");
+          list.replaceChildren(...(items.length ? items.map((item) => h("div", { class: "list-item" },
+            h("b", { text: item.filename }), h("div", { text: `${item.table_count} tables · uploaded ${new Date(item.uploaded_at).toLocaleString()}${item.indexed_at ? "" : " · not indexed"}` }),
+            h("code", { text: item.tenant_id }),
+            h("div", { class: "side-row" },
+              h("button", { class: "mini-button", type: "button", text: item.tenant_id === state.tenant ? "In use" : "Use", disabled: item.tenant_id === state.tenant, onclick: () => { workspaceId.value = item.tenant_id; syncTenant(); manage.close(); } }),
+              h("button", { class: "mini-button danger", type: "button", text: "Delete", onclick: async () => {
+                if (!confirm(`Delete ${item.filename} and all its chats, definitions and traces?`)) return;
+                try {
+                  await jsend("DELETE", `/tenants/${enc(item.tenant_id)}`);
+                  if (item.tenant_id === state.tenant) { workspaceId.value = ""; syncTenant(); }
+                  loadWorkspaces();
+                } catch (error) { list.prepend(h("p", { class: "upload-status", "data-error": "true", text: error.message })); }
+              } })))) : [h("p", { class: "empty", text: "No databases uploaded yet." })]));
+        } catch (error) { list.replaceChildren(h("p", { class: "empty", text: error.message })); }
+      }
+
+      // ---------- boot ----------
+      (async function boot() {
+        loadConnectors();
+        try { workspaceId.value = localStorage.getItem("querymind-workspace-id") || ""; } catch {}
+        activeTenant = workspaceId.value.trim();
+        state.tenant = activeTenant;
+        const shared = new URLSearchParams(window.location.search).get("c");
+        if (shared) { await openConversation(shared); activeTenant = workspaceId.value.trim(); return; }
+        await loadProfile();
+        if (state.profile) startNewChat(`Hi! You're connected to ${state.profile.filename}. Pick a suggestion below or ask your own question.`);
+        else refreshChatList();
+        renderSuggestions();
+      })();
+    </script>
+  </body>
+</html>
