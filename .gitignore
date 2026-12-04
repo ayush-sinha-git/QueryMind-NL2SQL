@@ -1,0 +1,22 @@
+# secrets and local config
+.env
+.claude/
+.vscode/
+
+# python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+
+# runtime data (uploaded databases, catalog, chats, vector index)
+.querymind/
+.chroma/
+chroma_store/
+
+# OS / editor
+.DS_Store
+.idea/
