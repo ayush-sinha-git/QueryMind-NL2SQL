@@ -1,0 +1,17 @@
+[
+  {
+    "name": "recent_rentals",
+    "question": "Show the ten most recent rentals.",
+    "sql": "SELECT r.rental_id, r.customer_id, r.inventory_id, r.rental_date FROM rental AS r ORDER BY r.rental_date DESC LIMIT 10"
+  },
+  {
+    "name": "monthly_payment_totals",
+    "question": "Show monthly payment totals for the current year.",
+    "sql": "SELECT strftime('%Y-%m', p.payment_date) AS payment_month, SUM(p.amount) AS total_payments FROM payment AS p WHERE strftime('%Y', p.payment_date) = strftime('%Y', 'now') GROUP BY strftime('%Y-%m', p.payment_date) ORDER BY payment_month"
+  },
+  {
+    "name": "top_customers_by_rentals",
+    "question": "Show the five customers with the most rentals.",
+    "sql": "SELECT c.customer_id, c.first_name, c.last_name, COUNT(r.rental_id) AS rental_count FROM customer AS c JOIN rental AS r ON r.customer_id = c.customer_id GROUP BY c.customer_id, c.first_name, c.last_name ORDER BY rental_count DESC LIMIT 5"
+  }
+]
