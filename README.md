@@ -159,7 +159,6 @@ querymind_gateway/
 tests/                 Offline unit/API tests
 tests/live/            Opt-in regression tests against the real models
 docs/ARCHITECTURE.md   Design notes
-notebooks/             Early exploration notebooks (SQLite schema, Chroma)
 ```
 
 ## Testing
@@ -188,3 +187,9 @@ The offline suite uses temporary SQLite databases, fake vector indexes and fake 
 - Only **SQLite** has an executor. Other connectors are registered but need a read-only executor implementation in `db_adapters.py`.
 - Relative dates ("this year") resolve against today's date; historical sample data may return no rows, and the answer explains the data's actual date range.
 - Starter questions come from schema heuristics, not an LLM, and can be awkward on unusual schemas.
+
+## Contact
+### Ayush Sinha
+- Email: ayush.sinha786@gmail.com
+- Linkedin: https://www.linkedin.com/in/ayush-sinha-207717105/
+  
